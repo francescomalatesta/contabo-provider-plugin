@@ -31,6 +31,9 @@ jobs:
           path: .vito/vendor
           key: vito-vendor-${{ hashFiles('scripts/env.sh') }}
 
+      - name: Release script tests
+        run: python3 -m unittest discover -s scripts/tests
+
       - name: Set up Vito
         run: scripts/setup.sh
 

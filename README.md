@@ -76,6 +76,19 @@ Without PHP 8.4 on your machine, set `PHP_RUN` to a command prefix that runs PHP
 
 To work on the plugin in a running Vito, put the repository in `app/Vito/Plugins/Francescomalatesta/ContaboProviderPlugin` of that Vito and install it from the **Discover** tab.
 
+## Releases
+
+Releases are automatic. Describe every change that matters to users under `## [Unreleased]` in `CHANGELOG.md`, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) sections. When CI passes on `main`, the `release` workflow picks the next version from those sections, moves the entries into a dated version section, commits it, then creates the tag and the GitHub release. Vito installs from that release.
+
+| Under `[Unreleased]` | Next version from 1.0.0 on | Before 1.0.0 |
+|---|---|---|
+| `### Removed`, or an entry starting with `**BREAKING**` | major | minor |
+| `### Added`, `### Changed` or `### Deprecated` | minor | minor |
+| only `### Fixed` and/or `### Security` | patch | patch |
+| nothing | no release | no release |
+
+To force a bump, for example to publish 1.0.0, run the `release` workflow by hand from the Actions tab and choose `major`, `minor` or `patch`. Changes to tests, scripts or docs need no changelog entry and make no release.
+
 ## Checking a real account
 
 `scripts/probe.php` reads facts from a real Contabo account and changes nothing: token lifetime, standard image names and the image each Vito OS resolves to, region slugs, the format of an error, and your instances with their IDs. Run it in a Vito instance where the plugin is installed and a Contabo provider is connected:

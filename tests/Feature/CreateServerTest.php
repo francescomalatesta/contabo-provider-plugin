@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\OperatingSystem;
+use App\Enums\ServerStatus;
 use App\Jobs\Server\InstallJob;
 use App\Models\Server;
 use App\Models\ServerProvider;
@@ -310,4 +311,34 @@ test('a failed reinstall leaves the existing instance alone', function (): void 
 
     expect(ContaboFake::apiCalls())->toContain('DELETE /v1/secrets/345')
         ->and(collect(ContaboFake::apiCalls())->filter(fn (string $call): bool => str_contains($call, '/actions/') || str_contains($call, '/cancel')))->toBeEmpty();
+});
+
+test('a failed installation is recovered by reusing the same instance', function (): void {
+    // A server whose installation failed is still bound to its paid instance.
+    $failed = Server::factory()->create([
+        'project_id' => $this->user->current_project_id,
+        'user_id' => $this->user->id,
+        'provider' => 'contabo',
+        'provider_id' => $this->contabo->id,
+        'name' => 'web-1',
+        'status' => ServerStatus::INSTALLATION_FAILED,
+        'provider_data' => ['plan' => 'V153', 'region' => 'EU', 'period' => 1, 'ssh_secret_id' => 300, 'contabo_id' => 202512010],
+    ]);
+
+    fakeOrder([
+        'GET /v1/compute/instances/202512010' => ContaboFake::single(ContaboFake::instance(['status' => 'running'])),
+        'PUT /v1/compute/instances/202512010' => ContaboFake::single(['instanceId' => 202512010]),
+    ]);
+
+    // Deleting it without "delete from provider" leaves Contabo alone.
+    $this->delete(route('servers.destroy', $failed), ['name' => 'web-1', 'delete_from_provider' => false])
+        ->assertSessionDoesntHaveErrors();
+    expect(ContaboFake::calls())->toBe([]);
+
+    // Creating it again with the instance ID reinstalls the same contract.
+    createContaboServer($this->contabo, ['existing_instance_id' => '202512010'])->assertSessionDoesntHaveErrors();
+
+    expect(contaboServer()->provider_data['contabo_id'])->toBe(202512010)
+        ->and(ContaboFake::apiCalls())->toContain('PUT /v1/compute/instances/202512010')
+        ->and(ContaboFake::apiCalls())->not->toContain('POST /v1/compute/instances');
 });

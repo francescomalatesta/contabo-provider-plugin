@@ -39,3 +39,6 @@ jobs:
 
       - name: Tests
         run: scripts/test.sh
+
+      - name: Release archive installs in Vito
+        run: scripts/release-check.sh

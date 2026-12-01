@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A "Check prices" link under the plan in the Create server form, to Contabo's price list
+
+### Fixed
+
+- The link in the credentials help no longer runs into the sentence before it
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed

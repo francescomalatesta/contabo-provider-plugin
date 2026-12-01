@@ -17,6 +17,9 @@ class Plugin extends AbstractPlugin
      */
     public const PROVISION_TIMEOUT = 900;
 
+    /** Contabo's public price list; the API has none. */
+    public const PRICES_URL = 'https://contabo.com/en/vps/';
+
     protected string $name = 'Contabo';
 
     protected string $description = 'Order, provision and cancel Contabo VPS from VitoDeploy.';
@@ -31,7 +34,7 @@ class Plugin extends AbstractPlugin
                     DynamicField::make('contabo_credentials_help')
                         ->alert()
                         ->label('API credentials')
-                        ->description('Client ID and Client Secret are in the Contabo Customer Control Panel, under Account › Security & Access. The API user is your login email. The API password is not your login password: set it with "Send Link" on the same page and follow the email Contabo sends.')
+                        ->description('Client ID and Client Secret are in the Contabo Customer Control Panel, under Account › Security & Access. The API user is your login email. The API password is not your login password: set it with "Send Link" on the same page and follow the email Contabo sends. ')
                         ->link('Contabo guide', 'https://help.contabo.com/support/solutions/articles/103000270527-how-can-i-access-the-contabo-api-'),
                     DynamicField::make('client_id')
                         ->text()
@@ -56,7 +59,9 @@ class Plugin extends AbstractPlugin
                     DynamicField::make('contabo_contract_notice')
                         ->alert()
                         ->label('Contabo contracts')
-                        ->description('A new VPS is a contract for the chosen period. Deleting the server from Vito powers it off and cancels the contract at the end of that period: Contabo does not end contracts early.'),
+                        // Vito renders the link right after the description, hence the trailing space.
+                        ->description('A new VPS is a contract for the chosen period. Deleting the server from Vito powers it off and cancels the contract at the end of that period: Contabo does not end contracts early. ')
+                        ->link('Check prices', self::PRICES_URL),
                     DynamicField::make('period')
                         ->select()
                         ->label('Contract period (months)')

@@ -39,5 +39,16 @@ test('the create form offers the contract periods and an existing instance', fun
         ->and($fields['period']['options'])->toBe(['1', '12', '24'])
         ->and($fields['period']['default'])->toBe('1')
         ->and($fields['existing_instance_id']['type'])->toBe('text')
-        ->and($fields['contabo_contract_notice']['type'])->toBe('alert');
+        ->and($fields['contabo_contract_notice']['type'])->toBe('alert')
+        ->and($fields['contabo_contract_notice']['link'])->toBe(['label' => 'Check prices', 'url' => 'https://contabo.com/en/vps/'])
+        ->and($fields['contabo_contract_notice']['description'])->toEndWith(' ');
+});
+
+test('alert descriptions end with a space so the link that follows them stays readable', function (): void {
+    $alerts = collect(config('server-provider.providers.contabo.form'))
+        ->merge(config('server-provider.providers.contabo.create_form'))
+        ->filter(fn (array $field): bool => $field['type'] === 'alert' && $field['link'] !== null);
+
+    expect($alerts)->toHaveCount(2);
+    $alerts->each(fn (array $field) => expect($field['description'])->toEndWith(' '));
 });

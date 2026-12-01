@@ -33,7 +33,7 @@ Vito checks them against the API before saving and stores them encrypted.
 
 ## Create a server
 
-Choose the Contabo provider, then:
+Choose the Contabo provider, then pick the options below. The "Check prices" link right under the plan opens Contabo's price list, since the API returns no prices.
 
 - **Region**: EU, UK, US Central, US East, US West, Singapore, Japan, India or Australia.
 - **Plan**: Cloud VPS, Cloud VPS Plus, VPS Storage and VDS products, listed by Contabo product ID (for example `V153`, Cloud VPS 4). The API has no catalogue, so prices are not shown and every plan is offered in every region. If a product is not sold in a region, Contabo's error appears in the form.

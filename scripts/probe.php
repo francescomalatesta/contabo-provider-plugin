@@ -8,7 +8,8 @@
  *
  * Set CONTABO_PROVIDER_ID to pick a provider when more than one is connected. Nothing is created,
  * changed or deleted: it requests a token, lists images and data centers, and reads an instance
- * ID that does not exist to show the format of an error.
+ * ID that does not exist to show the format of an error, and the upgrade offers (with prices) of
+ * one instance; set CONTABO_INSTANCE_ID to pick which.
  */
 
 use App\Enums\OperatingSystem;
@@ -98,4 +99,42 @@ foreach ($client->instances(['size' => 100]) as $instance) {
         $instance['status'] ?? '',
         $instance['ipConfig']['v4']['ip'] ?? '',
     );
+}
+
+// 6. Prices: the API has no price list; the only prices it returns are the upgrade offers of an
+//    existing instance (bigger products, possibly discounted). Set CONTABO_INSTANCE_ID to pick one.
+$instances = $client->instances(['size' => 100]);
+$instanceId = getenv('CONTABO_INSTANCE_ID') ?: ($instances[0]['instanceId'] ?? null);
+echo "\n6. Products and prices offered as upgrades of instance ".($instanceId ?? 'none').":\n";
+if ($instanceId !== null) {
+    $current = collect($instances)->firstWhere('instanceId', (int) $instanceId);
+    if ($current !== null) {
+        printf("   current: %s %s, %s vCPU, %s GB RAM, %s GB disk, region %s\n",
+            $current['productId'] ?? '?',
+            $current['productName'] ?? '',
+            $current['cpuCores'] ?? '?',
+            isset($current['ramMb']) ? round($current['ramMb'] / 1024) : '?',
+            isset($current['diskMb']) ? round($current['diskMb'] / 1024) : '?',
+            $current['region'] ?? '?',
+        );
+    }
+    $offers = Http::withToken($client->token())
+        ->withHeaders(['x-request-id' => (string) Str::uuid()])
+        ->get(ContaboClient::API_URL.'/v1/compute/instances/'.$instanceId.'/products/available');
+    echo "   HTTP {$offers->status()}\n";
+    printf("   %-6s %-22s %-24s %5s %6s %7s %8s %9s %8s %5s\n", 'id', 'frontendName', 'name', 'vCPU', 'RAM GB', 'disk GB', 'price', 'original', 'location', 'disc%');
+    foreach ($offers->json('data') ?? [] as $offer) {
+        printf("   %-6s %-22s %-24s %5s %6s %7s %8s %9s %8s %5s\n",
+            $offer['productId'] ?? '',
+            Str::limit((string) ($offer['frontendName'] ?? ''), 22),
+            Str::limit((string) ($offer['name'] ?? ''), 24),
+            $offer['cpuCores'] ?? '',
+            $offer['ramSizeGb'] ?? '',
+            $offer['diskSizeGb'] ?? '',
+            $offer['vsPrice'] ?? '',
+            $offer['vsOriginalPrice'] ?? '',
+            $offer['locationFeePrice'] ?? '',
+            $offer['upgradeDiscount'] ?? '',
+        );
+    }
 }

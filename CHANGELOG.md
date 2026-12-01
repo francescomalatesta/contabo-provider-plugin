@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
 ### Fixed
 
 - The credentials form and the README point to Account › Security & Access in the Contabo Customer Control Panel, and explain that the API password is set from an email link

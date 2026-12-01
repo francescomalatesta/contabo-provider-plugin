@@ -86,12 +86,23 @@ class PublishExistingTest(unittest.TestCase):
     def test_tag_without_v_prefix_counts(self):
         self.assertEqual(release.plan(changelog("\n"), {"0.1.0"})["action"], "none")
 
-    def test_the_real_changelog_publishes_0_1_0(self):
+    def test_the_real_changelog_is_understood(self):
+        # Independent of which versions exist: CI runs on every commit, release commits included.
         path = os.path.join(os.path.dirname(__file__), "..", "..", "CHANGELOG.md")
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
-        result = release.plan(text, set())
-        self.assertEqual((result["action"], result["version"]), ("publish-existing", "0.1.0"))
+        changelog = release.Changelog.parse(text)
+        versions = [section.name for section in changelog.versions()]
+        self.assertIsNotNone(changelog.unreleased())
+        self.assertTrue(versions)
+        self.assertEqual(versions, sorted(versions, key=release.parse_version, reverse=True))
+
+        newest = versions[0]
+        untagged = release.plan(text, set())
+        self.assertEqual((untagged["action"], untagged["version"]), ("publish-existing", newest))
+
+        tagged = release.plan(text, {f"v{version}" for version in versions})
+        self.assertIn(tagged["action"], {"none", "release"})
 
 
 class ApplyTest(unittest.TestCase):

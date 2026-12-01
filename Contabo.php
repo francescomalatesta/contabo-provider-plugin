@@ -171,7 +171,24 @@ class Contabo extends AbstractProvider
             throw new ServerProviderError($this->failedStatusMessage($instanceId, $status, $instance['errorMessage'] ?? null));
         }
 
-        return $status === 'running' && filled($this->server->ip);
+        return $status === 'running' && filled($this->server->ip) && $this->bootFinished();
+    }
+
+    /**
+     * Whether the VPS has finished its first-boot work, checked over SSH: Vito starts installing
+     * as soon as this provider says the server is running, and its own waits are too short for
+     * the dist-upgrade Contabo's cloud-config runs on first boot.
+     */
+    private function bootFinished(): bool
+    {
+        try {
+            $output = $this->server->ssh()->exec(CloudInit::readinessCheck(), timeout: 30);
+        } catch (Throwable) {
+            // Not reachable over SSH yet, or still booting: ask again on Vito's next poll.
+            return false;
+        }
+
+        return str_contains($output, CloudInit::READY);
     }
 
     /**

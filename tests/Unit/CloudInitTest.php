@@ -50,3 +50,37 @@ test('the script is valid shell', function (): void {
 
     expect($process->getExitCode())->toBe(0, $process->getErrorOutput());
 });
+
+test('the readiness check waits for cloud-init, including a run that reports an earlier error', function (): void {
+    $check = CloudInit::readinessCheck();
+
+    expect($check)->toContain("cloud-init status --long 2>/dev/null | grep -Eq '^(status|extended_status): .*running'")
+        ->toContain('fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock')
+        ->toContain("pgrep -x 'apt|apt-get|dpkg'")
+        ->toEndWith('echo "'.CloudInit::READY.'"');
+});
+
+test('the readiness check answers busy or ready as expected', function (string $cloudInit, bool $aptBusy, string $expected): void {
+    // Run the real check with stub commands in front of PATH, under "set -e" as Vito runs it.
+    $bin = storage_path('app/readiness-bin');
+    File::ensureDirectoryExists($bin);
+    File::put($bin.'/cloud-init', "#!/bin/sh\nprintf '%s' ".escapeshellarg($cloudInit)."\nexit 2\n");
+    File::put($bin.'/fuser', "#!/bin/sh\nexit ".($aptBusy ? '0' : '1')."\n");
+    File::put($bin.'/pgrep', "#!/bin/sh\nexit 1\n");
+    foreach (['cloud-init', 'fuser', 'pgrep'] as $stub) {
+        chmod($bin.'/'.$stub, 0755);
+    }
+
+    $process = new Process(['sh', '-c', 'set -e; '.CloudInit::readinessCheck()], null, ['PATH' => $bin.':'.getenv('PATH')]);
+    $process->run();
+    File::deleteDirectory($bin);
+
+    expect($process->getExitCode())->toBe(0)
+        ->and(trim($process->getOutput()))->toBe($expected);
+})->with([
+    'cloud-init running' => ["status: running\nextended_status: running\n", false, CloudInit::BUSY.' cloud-init'],
+    'cloud-init running after an earlier error' => ["status: error\nextended_status: error - running\n", false, CloudInit::BUSY.' cloud-init'],
+    'cloud-init done, apt locked' => ["status: done\nextended_status: done\n", true, CloudInit::BUSY.' apt'],
+    'cloud-init done with errors, apt free' => ["status: error\nextended_status: error - done\n", false, CloudInit::READY],
+    'cloud-init done, apt free' => ["status: done\nextended_status: done\n", false, CloudInit::READY],
+]);

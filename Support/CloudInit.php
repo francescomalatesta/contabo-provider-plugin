@@ -30,6 +30,32 @@ final class CloudInit
      */
     public const MAX_WAIT_SECONDS = 210;
 
+    public const READY = 'VITO_CONTABO_READY';
+
+    public const BUSY = 'VITO_CONTABO_BUSY';
+
+    /**
+     * Shell command run over SSH before the provider tells Vito the server is up. It prints READY
+     * only when cloud-init has finished (Contabo's own cloud-config runs a full dist-upgrade on
+     * first boot, which can take more than ten minutes) and nothing holds the apt locks.
+     *
+     * Vito's wait-for-boot only waits for cloud-init when `cloud-init status` says "running"; when
+     * an earlier module failed it says "error" while cloud-init is still running, so this checks
+     * the extended status too.
+     */
+    public static function readinessCheck(): string
+    {
+        $ready = self::READY;
+        $busy = self::BUSY;
+
+        return <<<SH
+        if command -v cloud-init >/dev/null 2>&1 && cloud-init status --long 2>/dev/null | grep -Eq '^(status|extended_status): .*running'; then echo "{$busy} cloud-init"; exit 0; fi
+        if command -v fuser >/dev/null 2>&1 && fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock >/dev/null 2>&1; then echo "{$busy} apt"; exit 0; fi
+        if pgrep -x 'apt|apt-get|dpkg' >/dev/null 2>&1; then echo "{$busy} apt"; exit 0; fi
+        echo "{$ready}"
+        SH;
+    }
+
     public static function userData(): string
     {
         $script = self::indent(self::script(), 6);

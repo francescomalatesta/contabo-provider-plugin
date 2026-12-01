@@ -11,11 +11,11 @@ use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Support\Catalog;
 class Plugin extends AbstractPlugin
 {
     /**
-     * Seconds Vito waits for a new Contabo VPS to become reachable. Contabo usually activates a
-     * VPS in one to three minutes, sometimes more; the SSH queue job must still have time left to
-     * install the server's services after this.
+     * Seconds Vito waits for a new Contabo VPS to be ready. Contabo activates a VPS in a few
+     * minutes, then its cloud-config runs a full dist-upgrade that can take more than ten; the
+     * SSH queue job (3,630 s) must still have time left to install the server's services.
      */
-    public const PROVISION_TIMEOUT = 900;
+    public const PROVISION_TIMEOUT = 1800;
 
     /** Contabo's public price list; the API has none. */
     public const PRICES_URL = 'https://contabo.com/en/vps/';

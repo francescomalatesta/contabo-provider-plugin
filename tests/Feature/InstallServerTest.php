@@ -2,13 +2,14 @@
 
 use App\Enums\ServerStatus;
 use App\Exceptions\ServerProviderError;
-use App\Facades\SSH;
 use App\Jobs\Server\InstallJob;
 use App\Models\Server;
 use App\Models\ServerLog;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Contabo;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Plugin;
+use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Support\CloudInit;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\tests\Support\ContaboFake;
+use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\tests\Support\ScriptedSSH;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -20,6 +21,7 @@ uses(TestCase::class, RefreshDatabase::class);
 beforeEach(function (): void {
     (new Plugin)->boot();
     Sleep::fake();
+    $this->ssh = ScriptedSSH::install();
     $this->contabo = ContaboFake::provider($this->user);
     $this->contaboServer = Server::factory()->create([
         'project_id' => $this->user->current_project_id,
@@ -97,24 +99,25 @@ test('an instance that disappeared fails at once', function (): void {
 });
 
 test('installation waits for Contabo, then provisions the server', function (): void {
-    SSH::fake();
+    $this->ssh = ScriptedSSH::install([CloudInit::BUSY.' cloud-init', CloudInit::BUSY.' apt', CloudInit::READY]);
     ContaboFake::fake([
         'GET /v1/compute/instances/202512010' => Http::sequence()
             ->push(['data' => [ContaboFake::instance(['status' => 'provisioning'])]])
             ->push(['data' => [ContaboFake::instance(['status' => 'installing', 'ipConfig' => ['v4' => ['ip' => '203.0.113.7']]])]])
-            ->push(['data' => [ContaboFake::instance(['status' => 'running', 'ipConfig' => ['v4' => ['ip' => '203.0.113.7']]])]]),
+            // Contabo says running from here on, while the first-boot work goes on inside the VPS.
+            ->whenEmpty(Http::response(['data' => [ContaboFake::instance(['status' => 'running', 'ipConfig' => ['v4' => ['ip' => '203.0.113.7']]])]])),
     ]);
 
     dispatch(new InstallJob($this->contaboServer))->onQueue('ssh');
 
     $server = $this->contaboServer->refresh();
     expect($server->status)->toBe(ServerStatus::READY)
-        ->and($server->ip)->toBe('203.0.113.7');
-    Sleep::assertSleptTimes(2);
+        ->and($server->ip)->toBe('203.0.113.7')
+        ->and($this->ssh->readinessChecks)->toBe(3);
+    Sleep::assertSleptTimes(4);
 });
 
 test('installation fails with the Contabo status instead of an SSH timeout', function (): void {
-    SSH::fake();
     ContaboFake::fake([
         'GET /v1/compute/instances/202512010' => instanceResponse(['status' => 'verification_required']),
     ]);
@@ -131,4 +134,31 @@ test('installation fails with the Contabo status instead of an SSH timeout', fun
     $log = ServerLog::query()->where('server_id', $server->id)->where('type', 'server-installation-failed')->latest('id')->first();
     expect($log)->not->toBeNull()
         ->and($log->getContent())->toContain('Contabo reports instance 202512010 as "verification_required"');
+});
+
+test('a running instance is not ready while cloud-init or apt is still busy', function (string $answer): void {
+    $this->ssh = ScriptedSSH::install([$answer]);
+    ContaboFake::fake(['GET /v1/compute/instances/202512010' => instanceResponse([
+        'status' => 'running',
+        'ipConfig' => ['v4' => ['ip' => '203.0.113.7']],
+    ])]);
+
+    expect(contaboProvider($this->contaboServer)->isRunning())->toBeFalse()
+        ->and($this->ssh->readinessChecks)->toBe(1)
+        ->and($this->contaboServer->refresh()->ip)->toBe('203.0.113.7');
+})->with([
+    'cloud-init running' => CloudInit::BUSY.' cloud-init',
+    'apt locked' => CloudInit::BUSY.' apt',
+    'not reachable over SSH yet' => ScriptedSSH::UNREACHABLE,
+    'unexpected output' => 'fake output',
+]);
+
+test('the readiness check is not run before Contabo reports the instance running', function (): void {
+    ContaboFake::fake(['GET /v1/compute/instances/202512010' => instanceResponse([
+        'status' => 'installing',
+        'ipConfig' => ['v4' => ['ip' => '203.0.113.7']],
+    ])]);
+
+    expect(contaboProvider($this->contaboServer)->isRunning())->toBeFalse()
+        ->and($this->ssh->readinessChecks)->toBe(0);
 });

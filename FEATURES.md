@@ -16,7 +16,7 @@ Give the ID of an instance that is already in the Contabo account and Vito reins
 
 ## Waiting for activation
 
-Vito waits up to 15 minutes for a new Contabo VPS. When Contabo reports that the machine needs someone to act (an error, account verification, pending payment, manual provisioning), the installation stops at once and the server log says what Contabo reported and how to continue.
+Vito waits up to 30 minutes for a new Contabo VPS, until Contabo's first-boot setup has finished and the package manager is free, so that its own installation does not collide with it. When Contabo reports that the machine needs someone to act (an error, account verification, pending payment, manual provisioning), the installation stops at once and the server log says what Contabo reported and how to continue.
 
 ## Removing a server
 

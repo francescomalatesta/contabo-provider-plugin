@@ -24,7 +24,7 @@ Contabo: `auth.contabo.com` for the token, `api.contabo.com` v1 for secrets, ima
 
 - Errors: the client throws `ContaboApiException` with a message safe to show (never credentials); `Contabo` turns it into Vito's `CouldNotConnectToProvider` or `ServerProviderError`, which Vito shows in the form or in the server log. `delete()` never throws and logs warnings instead.
 - Retries: only calls that are safe to repeat; never ordering or reinstalling (see `docs/work/2026-12-01-contabo-provider/decisions.md`, D4).
-- Configuration: none of its own; the provisioning timeout (900 s) is set at registration.
+- Configuration: none of its own; the provisioning timeout (1,800 s) is set at registration.
 
 ## Running locally
 

@@ -8,7 +8,7 @@ Contabo is not billed by the hour like Hetzner or Vultr. Read this before orderi
 
 - **Every new VPS is a contract** of 1, 12 or 24 months, chosen in the Create server form ("Contract period").
 - **Deleting cannot end a contract early.** When you delete a server in Vito with "delete from provider", the plugin powers the VPS off and asks Contabo to cancel it. The contract still runs to the end of its current term and is billed until then. Contabo does not end contracts early, and its support cannot either.
-- **Activation can be slow.** A VPS is usually reachable in one to three minutes. Vito waits up to 15 minutes. If Contabo needs a manual step (account verification, pending payment, manual provisioning), the installation fails right away and the server log says why.
+- **Activation can be slow.** A VPS is usually running in a few minutes, then Contabo's first-boot setup upgrades every package, which can take more than ten. Vito waits up to 30 minutes, until that setup has finished and apt is free. If Contabo needs a manual step (account verification, pending payment, manual provisioning), the installation fails right away and the server log says why.
 - **You can reuse a VPS you already pay for.** Put its instance ID in "Existing Contabo instance ID" and the plugin reinstalls it with the chosen operating system, instead of ordering a new one. **Everything on its disk is erased.**
 
 ## Install

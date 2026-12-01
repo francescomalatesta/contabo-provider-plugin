@@ -18,7 +18,7 @@ test('the plugin registers Contabo as a server provider', function (): void {
         ->and($provider['handler'])->toBe(Contabo::class)
         ->and($provider['default_user'])->toBe('root')
         ->and($provider['debian_default_user'])->toBe('root')
-        ->and($provider['provision_timeout'])->toBe(900)
+        ->and($provider['provision_timeout'])->toBe(1800)
         ->and($provider['operating_systems'])->toBe(config('core.operating_systems'))
         ->and($provider['operating_systems'])->toContain('debian_12', 'debian_13', 'ubuntu_24');
 });

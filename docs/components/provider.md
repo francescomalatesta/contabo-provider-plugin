@@ -11,7 +11,7 @@ Makes Contabo a server provider in Vito: the credentials form, the Create server
 
 ## Entry points
 
-- `Plugin::boot()`: `RegisterServerProvider` with the credentials form, the create form (`period`, `existing_instance_id`, a notice), default user `root`, every Vito OS, timeout 900 s.
+- `Plugin::boot()`: `RegisterServerProvider` with the credentials form, the create form (`period`, `existing_instance_id`, a notice), default user `root`, every Vito OS, timeout 1,800 s.
 - `Contabo`: `connect()`, `regions()`, `plans()`, `createRules()`, `data()`, `create()`, `isRunning()`, `delete()`.
 
 ## Key concepts

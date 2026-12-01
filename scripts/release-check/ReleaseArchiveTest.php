@@ -19,7 +19,15 @@ test('the release archive installs, enables and boots like a GitHub plugin', fun
     $target = app_path('Vito/Plugins/Francescomalatesta/ContaboProviderPlugin');
 
     // The same steps as InstallGithubPlugin, after the download.
-    app(ExtractPlugin::class)->handle($zip, $target);
+    if (class_exists(ZipArchive::class)) {
+        app(ExtractPlugin::class)->handle($zip, $target);
+    } else {
+        // PHP without the zip extension: release-check.sh extracted the archive; move it the way ExtractPlugin does.
+        $roots = File::directories(storage_path('app/release-check/extracted'));
+        expect($roots)->toHaveCount(1);
+        File::deleteDirectory($target);
+        move_directory($roots[0], $target);
+    }
 
     expect(File::exists($target.'/Plugin.php'))->toBeTrue()
         ->and(File::exists($target.'/README.md'))->toBeTrue()

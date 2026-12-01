@@ -13,6 +13,10 @@ fi
 mkdir -p "$VITO_DIR/storage/app/release-check"
 git -C "$ROOT" archive --format=zip --prefix="contabo-provider-plugin-$(git -C "$ROOT" rev-parse --short HEAD)/" \
   -o "$VITO_DIR/storage/app/release-check/contabo-provider-plugin.zip" HEAD
+if command -v python3 >/dev/null; then
+  # Only used when the PHP runner lacks the zip extension (see ReleaseArchiveTest.php).
+  python3 -I -m zipfile -e "$VITO_DIR/storage/app/release-check/contabo-provider-plugin.zip" "$VITO_DIR/storage/app/release-check/extracted"
+fi
 cp "$ROOT/scripts/release-check/ReleaseArchiveTest.php" "$VITO_DIR/tests/Feature/ContaboReleaseArchiveTest.php"
 
 status=0

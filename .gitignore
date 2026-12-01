@@ -1,0 +1,11 @@
+# Vito checkout used to run the plugin's tests (scripts/setup.sh)
+/.vito/
+
+# Workflow artifacts: keep only the durable ones
+docs/work/*/*
+!docs/work/*/spec.md
+!docs/work/*/decisions.md
+!docs/work/*/findings.md
+!docs/work/*/facts.md
+!docs/work/*/strategy.md
+!docs/work/*/content*.md

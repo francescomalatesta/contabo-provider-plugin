@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: intl, zip, ftp, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Cache Vito dependencies
+        uses: actions/cache@v4
+        with:
+          path: .vito/vendor
+          key: vito-vendor-${{ hashFiles('scripts/env.sh') }}
+
+      - name: Set up Vito
+        run: scripts/setup.sh
+
+      - name: Lint
+        run: scripts/lint.sh
+
+      - name: Tests
+        run: scripts/test.sh

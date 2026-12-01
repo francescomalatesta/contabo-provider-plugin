@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
 ### Fixed
 
 - Provisioning no longer times out on the apt lock while Contabo's first-boot setup upgrades the system: Vito starts only once that setup has finished and apt is free, and waits up to 30 minutes for it

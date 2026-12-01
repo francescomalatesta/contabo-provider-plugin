@@ -90,3 +90,7 @@ php artisan tinker --execute="require '/path/to/contabo-provider-plugin/scripts/
 2. Reinstall an idle VPS with "Existing Contabo instance ID". If you have none, order the smallest plan for 1 month.
 3. Check that the server becomes ready in Vito, and note how long Contabo took.
 4. Delete it with "delete from provider" and check the termination date in the Customer Control Panel.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE), the same licence as VitoDeploy.

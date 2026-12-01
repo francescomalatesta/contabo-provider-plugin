@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-01
+
 ### Fixed
 
 - Provisioning no longer stops at the upgrade step with "Could not get lock /var/cache/apt/archives/lock": a new or reinstalled VPS pauses its automatic apt jobs until Vito has installed it, and resumes them two hours later

@@ -15,6 +15,9 @@ namespace App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Support;
  *  3. it installs psmisc when `fuser` is missing, which Vito uses to wait for apt locks;
  *  4. it schedules the timers to start again after two hours, so automatic security updates go on.
  *
+ * It also writes an sshd drop-in that turns password logins off (see sshConfig()), so the VPS is
+ * never open to password guessing; the script checks it with `sshd -t` and removes it if rejected.
+ *
  * Every step tolerates failure: a problem here must never stop the VPS from booting.
  */
 final class CloudInit
@@ -22,6 +25,12 @@ final class CloudInit
     public const SCRIPT_PATH = '/usr/local/sbin/vito-quiet-apt';
 
     public const RESUME_AFTER = '2h';
+
+    /**
+     * sshd keeps the first value it reads and includes sshd_config.d/*.conf in name order before
+     * its main file, so "00-" wins over cloud-init's own "50-cloud-init.conf".
+     */
+    public const SSH_DROP_IN = '/etc/ssh/sshd_config.d/00-vito-contabo.conf';
 
     /**
      * Seconds to wait for apt jobs already running. Vito gives cloud-init 300 seconds to finish
@@ -56,10 +65,26 @@ final class CloudInit
         SH;
     }
 
+    /**
+     * Keys only for SSH logins. Only PasswordAuthentication: an option the installed OpenSSH does
+     * not know would stop sshd from starting and lock everyone out.
+     */
+    public static function sshConfig(): string
+    {
+        return <<<'CONF'
+        # Written by the Contabo provider plugin for VitoDeploy: SSH logins use keys only.
+        # To allow passwords again, delete this file and run: systemctl reload ssh
+        PasswordAuthentication no
+
+        CONF;
+    }
+
     public static function userData(): string
     {
         $script = self::indent(self::script(), 6);
         $path = self::SCRIPT_PATH;
+        $sshConfig = self::indent(self::sshConfig(), 6);
+        $sshDropIn = self::SSH_DROP_IN;
 
         return <<<YAML
         #cloud-config
@@ -69,6 +94,11 @@ final class CloudInit
             owner: root:root
             content: |
         {$script}
+          - path: {$sshDropIn}
+            permissions: '0644'
+            owner: root:root
+            content: |
+        {$sshConfig}
         runcmd:
           - [{$path}]
 
@@ -78,6 +108,7 @@ final class CloudInit
     public static function script(): string
     {
         $maxRounds = intdiv(self::MAX_WAIT_SECONDS, 5);
+        $sshDropIn = self::SSH_DROP_IN;
         $resumeAfter = self::RESUME_AFTER;
 
         return <<<SH
@@ -101,6 +132,16 @@ final class CloudInit
         if ! command -v fuser >/dev/null 2>&1; then
             DEBIAN_FRONTEND=noninteractive apt-get -qq update >/dev/null 2>&1 || true
             DEBIAN_FRONTEND=noninteractive apt-get -qq install -y psmisc >/dev/null 2>&1 || true
+        fi
+
+        # write_files runs before sshd starts; reload anyway in case it was already running.
+        if [ -f {$sshDropIn} ] && command -v sshd >/dev/null 2>&1; then
+            if sshd -t >/dev/null 2>&1; then
+                systemctl try-reload-or-restart ssh.service sshd.service >/dev/null 2>&1 || true
+            else
+                echo "vito-quiet-apt: sshd rejects {$sshDropIn}, removing it" >&2
+                rm -f {$sshDropIn}
+            fi
         fi
 
         systemd-run --unit=vito-resume-apt-timers --on-active={$resumeAfter} systemctl start \$timers >/dev/null 2>&1 || true

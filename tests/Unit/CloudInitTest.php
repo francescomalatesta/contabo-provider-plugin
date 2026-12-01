@@ -84,3 +84,27 @@ test('the readiness check answers busy or ready as expected', function (string $
     'cloud-init done with errors, apt free' => ["status: error\nextended_status: error - done\n", false, CloudInit::READY],
     'cloud-init done, apt free' => ["status: done\nextended_status: done\n", false, CloudInit::READY],
 ]);
+
+test('new VPS accept SSH logins with keys only', function (): void {
+    $userData = CloudInit::userData();
+
+    expect($userData)->toContain('  - path: '.CloudInit::SSH_DROP_IN."\n")
+        ->toContain("    permissions: '0644'\n")
+        ->toContain("      PasswordAuthentication no\n")
+        ->and(CloudInit::SSH_DROP_IN)->toStartWith('/etc/ssh/sshd_config.d/00-');
+
+    // Any other option could be unknown to an older OpenSSH, which would then refuse to start.
+    $options = collect(explode("\n", CloudInit::sshConfig()))
+        ->map(fn (string $line): string => trim($line))
+        ->reject(fn (string $line): bool => $line === '' || str_starts_with($line, '#'))
+        ->values()
+        ->all();
+    expect($options)->toBe(['PasswordAuthentication no']);
+});
+
+test('the script reloads sshd only with a valid configuration and drops the file otherwise', function (): void {
+    expect(CloudInit::script())
+        ->toContain('if sshd -t >/dev/null 2>&1; then')
+        ->toContain('systemctl try-reload-or-restart ssh.service sshd.service')
+        ->toContain('rm -f '.CloudInit::SSH_DROP_IN);
+});

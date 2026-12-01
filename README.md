@@ -20,14 +20,14 @@ Requires VitoDeploy 4.x. The plugin is tested against Vito `4.x` at commit `c8de
 
 ## Connect your Contabo account
 
-In **Settings › Server Providers**, add a provider, choose **Contabo** and fill in the four API credentials. You find them in the [Contabo Customer Control Panel, API page](https://my.contabo.com/api/details):
+In **Settings › Server Providers**, add a provider, choose **Contabo** and fill in the four API credentials. You find them in the Contabo Customer Control Panel, under **Account › Security & Access** ([Contabo's guide](https://help.contabo.com/support/solutions/articles/103000270527-how-can-i-access-the-contabo-api-)):
 
 | Field | Where it comes from |
 |---|---|
-| Client ID | "Client ID" on the API page |
-| Client Secret | "Client Secret" on the API page |
+| Client ID | "Client ID" under Security & Access |
+| Client Secret | "Client Secret" under Security & Access |
 | API User | your Contabo login email |
-| API Password | the API password you set on that page (not your login password) |
+| API Password | not your login password: click **Send Link** under Security & Access and set it from the email Contabo sends. Contabo never shows it again, so set a new one if you forget it |
 
 Vito checks them against the API before saving and stores them encrypted.
 

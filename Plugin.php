@@ -31,8 +31,8 @@ class Plugin extends AbstractPlugin
                     DynamicField::make('contabo_credentials_help')
                         ->alert()
                         ->label('API credentials')
-                        ->description('Find them in the Contabo Customer Control Panel, under API. The API user is your login email; the API password is the one you set on that page.')
-                        ->link('Open the Contabo API page', 'https://my.contabo.com/api/details'),
+                        ->description('Client ID and Client Secret are in the Contabo Customer Control Panel, under Account › Security & Access. The API user is your login email. The API password is not your login password: set it with "Send Link" on the same page and follow the email Contabo sends.')
+                        ->link('Contabo guide', 'https://help.contabo.com/support/solutions/articles/103000270527-how-can-i-access-the-contabo-api-'),
                     DynamicField::make('client_id')
                         ->text()
                         ->half()

@@ -9,3 +9,6 @@ docs/work/*/*
 !docs/work/*/facts.md
 !docs/work/*/strategy.md
 !docs/work/*/content*.md
+
+# Python bytecode from scripts/tests
+__pycache__/

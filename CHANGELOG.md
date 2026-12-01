@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Contabo server provider for VitoDeploy 4.x, connected with the four Contabo API credentials
+- Order a Contabo VPS from Vito's Create server form, with region, plan, operating system and a 1, 12 or 24 month contract
+- Reuse an existing Contabo instance by reinstalling it, also to recover from a failed installation without a second contract
+- Wait for Contabo to activate the VPS for up to 15 minutes, and fail at once with the reason when Contabo needs someone to act
+- Power off and cancel the VPS at the end of its term when the server is deleted from the provider

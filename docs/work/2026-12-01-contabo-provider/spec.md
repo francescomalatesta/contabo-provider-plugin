@@ -42,7 +42,7 @@ All calls go through one client that:
 - requests the token with the `password` grant at `https://auth.contabo.com/auth/realms/contabo/protocol/openid-connect/token`, and caches it for `expires_in − 30` seconds under a key derived from a hash of the credentials (so it also works in `connect()`, before the provider record exists);
 - sends `Authorization: Bearer`, a fresh UUID v4 `x-request-id` on every request, and an `x-trace-id` that groups the calls made for one Vito server;
 - on 401, drops the cached token, gets a new one and retries once;
-- on 429 and on connection errors, retries **read and delete calls** up to 3 times with backoff; it **never automatically retries `POST /v1/compute/instances`** (see R6);
+- on 429 and on connection errors, retries the calls that are safe to repeat (reads, deletes, stop, cancellation and secret creation) up to 3 times with backoff; it **never automatically retries ordering (`POST /v1/compute/instances`) or reinstalling (`PUT /v1/compute/instances/{id}`)** (see R6);
 - turns an error response into a short message: the `message` field of the JSON body when present, otherwise the status code and a truncated body.
 
 - AC3.1 Two calls within the token lifetime request the token once.

@@ -20,13 +20,15 @@ Rejected: building `regions()` from `/v1/data-centers`, as the feasibility note 
 
 ## D4 Instance creation is never retried automatically
 
-`POST /v1/compute/instances` opens a paid contract and is not idempotent. Retries apply to reads, deletes and secret creation only. A connection error on creation is resolved by looking the instance up by its unique `displayName` (spec R6, step 7).
+`POST /v1/compute/instances` opens a paid contract and is not idempotent; `PUT /v1/compute/instances/{id}` erases a disk. Neither is retried. Retries on 429 and connection errors apply to the calls that are safe to repeat: reads, deletes, stop, cancellation, and secret creation (a duplicate secret is harmless). A connection error on creation is resolved by looking the instance up by its unique `displayName` (spec R6, step 7).
+
+Applied after approval: R3 said "read and delete calls" while this decision listed secret creation too; R3 now states the rule above, which also covers stop and cancellation (G1 spec+plan, clarification, no behaviour a user sees).
 
 Rejected: the generic "retry 429 up to 3 times" for every call, from the feasibility note — a retried order could create two contracts.
 
 ## D5 Token cache key is a hash of the credentials
 
-`connect()` runs before the provider record exists, so a key based on the provider ID does not exist yet there. A SHA-256 of client ID, API user and client secret works in both cases and changes automatically when credentials change.
+`connect()` runs before the provider record exists, so a key based on the provider ID does not exist yet there. A SHA-256 of all four credentials works in both cases and changes automatically when credentials change.
 
 Rejected: `contabo-token:{serverProvider->id}` from the feasibility note.
 
@@ -45,3 +47,11 @@ Rejected: a stub of Vito's classes inside the plugin — it would test against a
 ## D8 Recovery from a failed installation goes through "existing instance"
 
 Vito has no "retry installation". Instead of keeping a Contabo-specific retry, the plugin relies on spec R10: delete the Vito server without deleting from the provider, then create it again with the instance ID. Terminal statuses in `isRunning()` say so in their message.
+
+## D9 PHP 8.4 runner for this session
+
+Vito's test dependencies (PHPUnit 13) use PHP 8.4 syntax, so PHP 8.3 with `--ignore-platform-req=php` installs Vito but cannot run its tests (D7's first option failed). The scripts take a `PHP_RUN` prefix that runs PHP commands elsewhere; in this session it is a local `php:8.4-cli` image with `ssh-keygen` added (Vito creates server keys with it). Locally with PHP 8.4, and in CI, `PHP_RUN` stays empty.
+
+## D10 Slices T1–T7 implemented together
+
+The provider class was written in one pass because its methods share helpers and `provider_data` keys; tests were written per slice and the whole set was verified together (76 tests). Review ran as one explicit pass against R1–R10 instead of one review per task.

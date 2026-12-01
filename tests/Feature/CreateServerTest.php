@@ -6,6 +6,7 @@ use App\Jobs\Server\InstallJob;
 use App\Models\Server;
 use App\Models\ServerProvider;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Plugin;
+use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Support\CloudInit;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\tests\Support\ContaboFake;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -138,6 +139,7 @@ test('ordering a VPS uploads the key, picks the image and creates the instance a
             'sshKeys' => [345],
             'defaultUser' => 'root',
             'displayName' => 'vito-'.$server->id.'-web-1',
+            'userData' => CloudInit::userData(),
         ]);
 
     expect(ContaboFake::apiCalls())->toBe([
@@ -261,6 +263,7 @@ test('an existing instance is reinstalled instead of ordering a new one', functi
             'imageId' => ContaboFake::IMAGES['debian_12'],
             'sshKeys' => [345],
             'defaultUser' => 'root',
+            'userData' => CloudInit::userData(),
         ]);
 
     expect(ContaboFake::apiCalls())->not->toContain('POST /v1/compute/instances')

@@ -12,6 +12,7 @@ use App\ServerProviders\AbstractProvider;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Api\ContaboApiException;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Api\ContaboClient;
 use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Support\Catalog;
+use App\Vito\Plugins\Francescomalatesta\ContaboProviderPlugin\Support\CloudInit;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -275,6 +276,7 @@ class Contabo extends AbstractProvider
                 'sshKeys' => [$secretId],
                 'defaultUser' => 'root',
                 'displayName' => $displayName,
+                'userData' => CloudInit::userData(),
             ]);
         } catch (ContaboApiException $e) {
             // The order may have gone through even if its response was lost: look for it before giving up.
@@ -296,6 +298,7 @@ class Contabo extends AbstractProvider
             'imageId' => $imageId,
             'sshKeys' => [$secretId],
             'defaultUser' => 'root',
+            'userData' => CloudInit::userData(),
         ]);
 
         $providerData = $this->server->provider_data;

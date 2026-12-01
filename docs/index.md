@@ -11,7 +11,7 @@ A VitoDeploy 4.x plugin that adds Contabo as a server provider: connect an API a
 |---|---|---|
 | [provider](components/provider.md) | `Plugin.php`, `Contabo.php` | registration in Vito and the `ServerProvider` contract: forms, validation, create, wait, delete |
 | [api-client](components/api-client.md) | `Api/` | OAuth token, request headers, retries and error messages for the Contabo API |
-| [catalog](components/catalog.md) | `Support/Catalog.php` | regions, products and the OS to image matching rules |
+| [catalog](components/catalog.md) | `Support/` | regions, products, OS to image matching, and the cloud-init that keeps apt free during provisioning |
 | [dev-tooling](components/dev-tooling.md) | `scripts/`, `tests/`, `.github/workflows/` | the Vito checkout the plugin is tested in, checks, release archive check, probe of a real account |
 
 ## Flows
